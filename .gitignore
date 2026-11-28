@@ -8,3 +8,13 @@ wheels/
 
 # Virtual environments
 .venv
+
+#logs
+tb_logs
+src/tb_logs
+
+#model
+*.zip
+
+#version
+.python-version
