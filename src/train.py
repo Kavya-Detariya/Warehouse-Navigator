@@ -10,6 +10,6 @@ if __name__ == "__main__":
     env = SubprocVecEnv([make_env for _ in range(8)])
     # env = DummyVecEnv([make_env for _ in range(1)])
 
-    model = PPO("MlpPolicy", env, verbose=1, tensorboard_log="./tb_logs/")
-    model.learn(total_timesteps=500_000,tb_log_name="rand_battery_v1")
-    model.save("ppo_warehouse_v2")
+    model = PPO.load("ppo_warehouse_v3", env=env)
+    model.learn(total_timesteps=500_000, reset_num_timesteps=False, tb_log_name="avoid_v1")
+    model.save("ppo_warehouse_v4")

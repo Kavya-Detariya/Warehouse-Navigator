@@ -82,10 +82,14 @@ class WarehouseEnv(gym.Env):
 
     def step(self, action):
         # Apply movement, clipped to stay inside the grid
+        d_before = abs(self.robot_pos - self.charger_pos).sum()
         if action == 0: self.robot_pos[1] = min(self.robot_pos[1] + 1, self.grid_size - 1)
         elif action == 1: self.robot_pos[1] = max(self.robot_pos[1] - 1, 0)
         elif action == 2: self.robot_pos[0] = max(self.robot_pos[0] - 1, 0)
         elif action == 3: self.robot_pos[0] = min(self.robot_pos[0] + 1, self.grid_size - 1)
+
+        hit = np.array_equal(self.robot_pos, self.obstacle_pos)
+        near = abs(self.robot_pos - self.obstacle_pos).sum() == 1
 
         move = self.np_random.integers(0, 4)
         if move == 0: self.obstacle_pos[1] = min(self.obstacle_pos[1] + 1, self.grid_size - 1)
@@ -95,18 +99,24 @@ class WarehouseEnv(gym.Env):
 
         self.steps_taken += 1
         self.battery -= self.battery_drain
+        was_low = self.battery < 40.0 
         charge_bonus = 0.0
         if np.array_equal(self.robot_pos, self.charger_pos):
             charge_bonus = 3.0 * (100.0 - self.battery) / 100.0
             self.battery = 100.0
 
-        collided = np.array_equal(self.robot_pos, self.obstacle_pos)
+        collided = hit or np.array_equal(self.robot_pos, self.obstacle_pos)
         battery_dead = self.battery <= 0
         reached = np.array_equal(self.robot_pos, self.target_pos) and not collided
 
         reward, terminated = -0.01 * self.battery_drain + charge_bonus, False
+        if was_low:                                                # NEW, right after this line
+            d_after = abs(self.robot_pos - self.charger_pos).sum()
+            reward += 0.7 * (d_before - d_after)
+        if near:
+            reward -= 0.5
         if collided:
-            reward, terminated = -5.0, True
+            reward, terminated = -15.0, True
         elif battery_dead:
             reward, terminated = -20.0, True
         elif reached:
